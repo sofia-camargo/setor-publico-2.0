@@ -98,7 +98,7 @@ class FoundationDatabaseAndMigrationsTest(TestCase):
 
 
 class SeedsAndCatalogFoundationTest(TestCase):
-    """Valida criação e idempotência de setores, domínios, campos dinâmicos e catálogo de indicadores."""
+    """Valida criação e idempotência das estruturas da quarta entrega."""
 
     def test_seed_initial_is_idempotent_and_populates_official_structures(self):
         call_command("seed_initial", stdout=StringIO())
@@ -124,8 +124,13 @@ class SeedsAndCatalogFoundationTest(TestCase):
             {"BP", "PAT", "SEBRAE", "PROCON"},
         )
 
-        # Campos configuráveis: 12 BP + 11 PAT + 8 SEBRAE + 1 PROCON = 32
-        self.assertEqual(CampoSetor.objects.filter(ativo=True).count(), 32)
+        # Quarta entrega: 12 BP + 9 PAT (sem PT08/PT09) + 8 SEBRAE + 1 PROCON = 30.
+        self.assertEqual(CampoSetor.objects.filter(ativo=True).count(), 30)
+        pat = Sector.objects.get(codigo=CodigoSetor.PAT)
+        pat_fields = set(CampoSetor.objects.filter(setor=pat, ativo=True).values_list("codigo", flat=True))
+        self.assertEqual(pat_fields, {"PT01", "PT02", "PT03", "PT04", "PT05", "PT06", "PT07", "PT10", "PT11"})
+        self.assertFalse(CampoSetor.objects.filter(setor=pat, codigo__in=["PT08", "PT09"], ativo=True).exists())
+
         procon = Sector.objects.get(codigo=CodigoSetor.PROCON)
         self.assertTrue(procon.escopo_reduzido)
         self.assertFalse(procon.possui_indicadores_proprios)
@@ -136,23 +141,24 @@ class SeedsAndCatalogFoundationTest(TestCase):
             ["PC01"],
         )
 
-        # Catálogo: 9 BP + 9 PAT + 8 SEBRAE + 4 Cruzados = 30 (zero PROCON, zero IC-05..IC-12)
-        self.assertEqual(Indicador.objects.filter(ativo=True).count(), 30)
+        # 28 indicadores ativos: 9 BP + 7 PAT (sem PT-I3/PT-I7) + 8 SEBRAE + 4 cruzados.
+        self.assertEqual(Indicador.objects.filter(ativo=True).count(), 28)
+        self.assertEqual(Indicador.objects.filter(codigo__in=["PT-I3", "PT-I7"], ativo=True).count(), 0)
         self.assertEqual(Indicador.objects.filter(id_setor=procon).count(), 0)
         self.assertEqual(
-            set(Indicador.objects.filter(escopo=EscopoIndicador.CRUZADO).values_list("codigo", flat=True)),
+            set(Indicador.objects.filter(escopo=EscopoIndicador.CRUZADO, ativo=True).values_list("codigo", flat=True)),
             {"IC-01", "IC-02", "IC-03", "IC-04"},
         )
-        self.assertTrue(all(not ind.view_implementada for ind in Indicador.objects.all()))
+        self.assertTrue(all(not ind.view_implementada for ind in Indicador.objects.filter(ativo=True)))
 
-        # Mapeamento determinístico de gráficos (RN10–RN13)
+        # Mapeamento determinístico de gráficos (RN10–RN13).
         self.assertEqual(Indicador.objects.get(codigo="BP-I1").tipo_grafico, TipoGraficoIndicador.BARRAS)
         self.assertEqual(Indicador.objects.get(codigo="BP-I4").tipo_grafico, TipoGraficoIndicador.LINHA)
         self.assertEqual(Indicador.objects.get(codigo="SB-I4").tipo_grafico, TipoGraficoIndicador.LINHA)
         self.assertEqual(Indicador.objects.get(codigo="IC-01").tipo_grafico, TipoGraficoIndicador.DONUT)
 
-        # Configuração inicial de apresentação: 26 indicadores setoriais (9 + 9 + 8), nenhum do PROCON
-        self.assertEqual(ConfiguracaoIndicadorSetor.objects.count(), 26)
+        # Vínculos iniciais: 9 BP + 7 PAT + 8 SEBRAE = 24; nenhum para PROCON.
+        self.assertEqual(ConfiguracaoIndicadorSetor.objects.count(), 24)
         self.assertEqual(ConfiguracaoIndicadorSetor.objects.filter(setor=procon).count(), 0)
 
     def test_procon_cannot_receive_sectoral_indicators(self):
@@ -212,19 +218,13 @@ class EmpresaAndAttendanceIntegrityTest(TestCase):
         self.assertEqual(emp_alpha.cnpj, alpha_cnpj)
 
         with self.assertRaises(ValidationError):
-            Empresa.objects.create(
-                cnpj=numeric_cnpj,
-                razao_social="Duplicada",
-                ramo_atividade=RamoAtividade.OUTROS,
-            )
-
+            Empresa.objects.create(cnpj=numeric_cnpj, razao_social="Duplicada", ramo_atividade=RamoAtividade.OUTROS)
         with self.assertRaises(ValidationError):
             Empresa.objects.create(
                 cnpj=self._make_cnpj("998877660001"),
                 razao_social="Ramo Inválido",
                 ramo_atividade="Ramo Livre Inexistente",
             )
-
         with self.assertRaises(ValidationError):
             validate_cnpj("00000000000000")
 
@@ -242,20 +242,14 @@ class EmpresaAndAttendanceIntegrityTest(TestCase):
             data_atendimento=hoje,
             desfecho=DesfechoAtendimento.RESOLVIDO,
         )
-
-        # Exclusão física de usuário ou empresa com atendimento é bloqueada por PROTECT
         with self.assertRaises(ProtectedError):
             self.colab_bp.delete()
         with self.assertRaises(ProtectedError):
             emp.delete()
-
-        # Imutabilidade de setor/empresa/colaborador após registro (RN23)
         atend.setor = self.pat
         with self.assertRaises(ValidationError):
             atend.save()
         atend.refresh_from_db()
-
-        # Data futura recusada (RN09)
         with self.assertRaises(ValidationError):
             Atendimento.objects.create(
                 empresa=emp,
@@ -266,18 +260,12 @@ class EmpresaAndAttendanceIntegrityTest(TestCase):
             )
 
     def test_composite_declarative_rules_and_typed_specific_values(self):
-        # Valida árvore Composite declarativa e bloqueio de chaves inseguras
         spec = parse_condition_spec(
-            {
-                "all": [
-                    {"field": "PT01", "op": "eq", "value": "Encaminhamento a vaga"},
-                    {"field": "desfecho", "op": "not_in", "value": ["Pendente"]},
-                ]
-            }
+            {"all": [{"field": "PT01", "op": "eq", "value": "Encaminhamento a vaga"},
+                     {"field": "desfecho", "op": "not_in", "value": ["Pendente"]}]}
         )
         self.assertIsInstance(spec, CompositeConditionSpec)
         self.assertIsInstance(spec.children[0], LeafConditionSpec)
-
         with self.assertRaises(ValidationError):
             parse_validation_spec({"eval": "__import__('os').system('id')"})
 
@@ -297,25 +285,17 @@ class EmpresaAndAttendanceIntegrityTest(TestCase):
         bp03 = CampoSetor.objects.get(setor=self.bp, codigo="BP03")
         bp08 = CampoSetor.objects.get(setor=self.bp, codigo="BP08")
         pt01 = CampoSetor.objects.get(setor=self.pat, codigo="PT01")
-
         v1 = ValorCampoAtendimento.objects.create(atendimento=atend, campo=bp01, valor_texto="Liberada")
         v2 = ValorCampoAtendimento.objects.create(atendimento=atend, campo=bp03, valor_decimal=Decimal("45000.50"))
         v3 = ValorCampoAtendimento.objects.create(atendimento=atend, campo=bp08, valor_data=date(2026, 10, 20))
-
         self.assertEqual(v1.valor_nativo, "Liberada")
         self.assertEqual(v2.valor_nativo, Decimal("45000.50"))
         self.assertEqual(v3.valor_nativo, date(2026, 10, 20))
-
-        # Prevenção de duplicidade de valor para o mesmo (atendimento, campo)
         with self.assertRaises((ValidationError, IntegrityError)):
             with transaction.atomic():
                 ValorCampoAtendimento.objects.create(atendimento=atend, campo=bp01, valor_texto="Aprovada")
-
-        # Prevenção de vínculo entre atendimento BP e campo específico do PAT (em Python e por trigger PostgreSQL)
         with self.assertRaises(ValidationError):
             ValorCampoAtendimento.objects.create(atendimento=atend, campo=pt01, valor_texto="Captação de vaga")
-
-        # Teste direto da trigger PostgreSQL contra inserção SQL bruta cruzando setores incompatíveis
         with self.assertRaises(IntegrityError):
             with transaction.atomic():
                 with connection.cursor() as cur:
@@ -323,8 +303,6 @@ class EmpresaAndAttendanceIntegrityTest(TestCase):
                         "INSERT INTO valores_campos_atendimento (id_atendimento, id_campo, valor_texto) VALUES (%s, %s, %s);",
                         [atend.pk, pt01.pk, "Captação de vaga"],
                     )
-
-        # Prevenção de valor fora do domínio fechado da enumeração
         atend2 = Atendimento.objects.create(
             empresa=emp,
             setor=self.bp,

@@ -1,4 +1,4 @@
-"""Testes matemáticos independentes dos 9 indicadores do PAT (PT-I1 a PT-I9)."""
+"""Testes matemáticos dos indicadores PAT vigentes na quarta entrega."""
 
 from __future__ import annotations
 
@@ -41,8 +41,8 @@ class PATIndicatorsMathTests(TestCase):
             )
         )
 
-    def test_pt_i1_to_pt_i9_calculations_and_pt_i5_limitation(self):
-        # 2 captações na mesma empresa (3 + 2 = 5 vagas, 1 empresa parceira distinta)
+    def test_active_pat_indicator_calculations_and_pt_i5_limitation(self):
+        # 2 captações na mesma empresa (3 + 2 = 5 vagas, 1 empresa parceira distinta).
         self._reg(
             "11222333000181",
             "Emp PAT 1",
@@ -73,7 +73,6 @@ class PATIndicatorsMathTests(TestCase):
                 "PT10": "2026-04-05",
             },
         )
-        # 1 orientação (não deve entrar em PT-I8 empresas parceiras de captação)
         self._reg(
             "00000000000191",
             "Emp Orientada",
@@ -81,7 +80,8 @@ class PATIndicatorsMathTests(TestCase):
             date(2026, 4, 6),
             {"PT01": "Orientação à empresa"},
         )
-        # 2 encaminhamentos: 1 Contratado (4 encaminhamentos), 1 Não contratado (6 encaminhamentos)
+        # Uma vaga preenchida: PT11 sinaliza preenchimento; não se infere ligação a uma captação
+        # distinta, por isso o indicador de tempo permanece não calculável sem PT10 no mesmo registro.
         self._reg(
             "11222333000181",
             None,
@@ -91,7 +91,6 @@ class PATIndicatorsMathTests(TestCase):
                 "PT01": "Encaminhamento a vaga",
                 "PT03": "5211-10",
                 "PT07": 4,
-                "PT08": "Contratado",
                 "PT11": "2026-04-10",
             },
         )
@@ -104,33 +103,22 @@ class PATIndicatorsMathTests(TestCase):
                 "PT01": "Encaminhamento a vaga",
                 "PT03": "5211-10",
                 "PT07": 6,
-                "PT08": "Não contratado",
-                "PT09": "Perfil não aderente",
             },
         )
 
         qs = "data_inicio=2026-04-01&data_fim=2026-04-30"
         headers = auth_headers(self.col_pat)
-
         self.assertEqual(self.client.get(f"/api/v1/indicadores/PT-I1/?{qs}", **headers).data["valor"], 5)
         self.assertEqual(self.client.get(f"/api/v1/indicadores/PT-I2/?{qs}", **headers).data["valor"], 1)
-        # PT-I3: 1 contratado / 10 encaminhamentos = 10.00%
-        self.assertEqual(self.client.get(f"/api/v1/indicadores/PT-I3/?{qs}", **headers).data["valor"], "10.00")
-        # PT-I4: 1 contratado / 5 vagas captadas = 20.00%
         self.assertEqual(self.client.get(f"/api/v1/indicadores/PT-I4/?{qs}", **headers).data["valor"], "20.00")
-        # PT-I5: sem PT10+PT11 no mesmo registro -> NAO_CALCULAVEL (sem inventar vínculo!)
-        self.assertEqual(self.client.get(f"/api/v1/indicadores/PT-I5/?{qs}", **headers).data["status"], "NAO_CALCULAVEL")
-        # PT-I6: ranking CBO (3 + 2 = 5)
+        self.assertEqual(
+            self.client.get(f"/api/v1/indicadores/PT-I5/?{qs}", **headers).data["status"],
+            "NAO_CALCULAVEL",
+        )
         r6 = self.client.get(f"/api/v1/indicadores/PT-I6/?{qs}", **headers)
         self.assertEqual(r6.data["valor"], 5)
         self.assertEqual(r6.data["grupos"][0]["valor"], 3)
-        # PT-I7: 100% Perfil não aderente
-        r7 = self.client.get(f"/api/v1/indicadores/PT-I7/?{qs}", **headers)
-        self.assertEqual(r7.data["grupos"][0]["categoria"], "Perfil não aderente")
-        self.assertEqual(r7.data["grupos"][0]["valor"], "100.00")
-        # PT-I8: 1 empresa parceira distinta (orientação excluída)
         self.assertEqual(self.client.get(f"/api/v1/indicadores/PT-I8/?{qs}", **headers).data["valor"], 1)
-        # PT-I9: 50% 1-2 SM, 50% 2-3 SM
         r9 = self.client.get(f"/api/v1/indicadores/PT-I9/?{qs}", **headers)
         faixas = {g["categoria"]: g["valor"] for g in r9.data["grupos"]}
         self.assertEqual(faixas["1–2 SM"], "50.00")

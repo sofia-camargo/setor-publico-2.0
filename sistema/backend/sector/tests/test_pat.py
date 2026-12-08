@@ -1,4 +1,4 @@
-"""Testes operacionais completos do setor PAT (PT01 a PT11)."""
+"""Testes das regras operacionais vigentes do PAT na quarta entrega."""
 
 from __future__ import annotations
 
@@ -57,32 +57,33 @@ class PATAttendanceTests(TestCase):
         self.assertEqual(r_cap.status_code, 201)
         self.assertEqual(r_cap.data["atendimento"]["campos_especificos"]["PT06"], False)
 
-        # Encaminhamento Não contratado exige PT09
-        r_nc = self._post(
+        # A quarta entrega não coleta resultado nem motivo de encaminhamento.
+        # PT08/PT09 não podem voltar a ser aceitos como campos ativos.
+        r_retired = self._post(
             {
                 "PT01": "Encaminhamento a vaga",
                 "PT03": "5211-10",
                 "PT07": 2,
                 "PT08": "Não contratado",
+                "PT09": "Perfil não aderente",
             }
         )
-        self.assertEqual(r_nc.status_code, 400)
-        self.assertIn("PT09", r_nc.data["campos"])
+        self.assertEqual(r_retired.status_code, 400)
+        self.assertTrue({"PT08", "PT09"}.intersection(r_retired.data.get("campos", {})))
 
-        # Encaminhamento Contratado exige PT11 não futura
-        r_cont = self._post(
+        # PT11 continua sujeito à validação de data e não aceita datas futuras.
+        r_future = self._post(
             {
                 "PT01": "Encaminhamento a vaga",
                 "PT03": "5211-10",
                 "PT07": 1,
-                "PT08": "Contratado",
                 "PT11": (hoje + timedelta(days=1)).isoformat(),
             }
         )
-        self.assertEqual(r_cont.status_code, 400)
-        self.assertIn("PT11", r_cont.data["campos"])
+        self.assertEqual(r_future.status_code, 400)
+        self.assertIn("PT11", r_future.data["campos"])
 
-        # Orientação à empresa não aceita PT02
+        # Orientação à empresa não aceita campos de vaga ou encaminhamento.
         r_ori = self._post(
             {
                 "PT01": "Orientação à empresa",
