@@ -373,12 +373,6 @@ O desenvolvimento foi acompanhado por práticas de gerenciamento de projetos, co
 - Termo de Aceite do Cliente;
 - Encerramento do projeto.
 
-## Objetivos de Desenvolvimento Sustentável
-
-O SIGDEI está alinhado ao ODS 9 — Indústria, Inovação e Infraestrutura, estabelecido pela Organização das Nações Unidas.
-
-O projeto contribui para esse objetivo por meio da modernização tecnológica da gestão pública, digitalização de processos, integração de informações e disponibilização de ferramentas de apoio ao desenvolvimento econômico.
-
 ## Pré-requisitos para execução
 
 - Python em versão compatível com as dependências do projeto;
