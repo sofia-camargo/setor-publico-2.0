@@ -1,4 +1,4 @@
-"""Popula de forma idempotente o catálogo oficial de indicadores (RF13 — estado de preparação)."""
+"""Popula de forma idempotente o catálogo vigente de indicadores (quarta entrega)."""
 
 from django.core.management.base import BaseCommand, CommandError
 from django.db import transaction
@@ -7,11 +7,13 @@ from sector.domain.catalog_definitions import OFFICIAL_INDICATORS
 from sector.models import Indicador, Sector
 
 
+# PT-I3 e PT-I7 foram descontinuados pela quarta entrega. A lista base é mantida
+# para não apagar referências históricas, mas nunca deve reativá-los via seed.
+REMOVED_PAT_INDICATORS = {"PT-I3", "PT-I7"}
+
+
 class Command(BaseCommand):
-    help = (
-        "Popula o catálogo oficial de indicadores (BP-I1..9, PT-I1..9, SB-I1..8 e IC-01..04) "
-        "marcando view_implementada=False até a Parte 5."
-    )
+    help = "Popula o catálogo vigente de indicadores (28 ativos; exclui PT-I3 e PT-I7)."
 
     def handle(self, *args, **options):
         sectors_by_code = {s.codigo: s for s in Sector.objects.all()}
@@ -22,12 +24,15 @@ class Command(BaseCommand):
                 f"Setores ausentes ({', '.join(missing)}). Execute 'seed_setores' antes de 'seed_catalogo_indicadores'."
             )
 
+        active_specs = [
+            item for item in OFFICIAL_INDICATORS if item["codigo"] not in REMOVED_PAT_INDICATORS
+        ]
         created_count = 0
         updated_count = 0
-        official_codes = {item["codigo"] for item in OFFICIAL_INDICATORS}
+        official_codes = {item["codigo"] for item in active_specs}
 
         with transaction.atomic():
-            for spec in OFFICIAL_INDICATORS:
+            for spec in active_specs:
                 sector = sectors_by_code[spec["setor"]] if spec["setor"] else None
                 defaults = {
                     "nome": spec["nome"],
@@ -55,6 +60,7 @@ class Command(BaseCommand):
                         indicador.save()
                         updated_count += 1
 
+            # Desativar, sem excluir, preserva histórico e referências existentes.
             deactivated_count = (
                 Indicador.objects.exclude(codigo__in=official_codes)
                 .filter(ativo=True)
