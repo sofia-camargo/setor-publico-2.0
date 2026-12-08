@@ -1,0 +1,523 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Configuração de Indicadores | SIGDEI</title>
+  <link rel="stylesheet" href="assets/css/style.css?v=20261207">
+  <link rel="stylesheet" href="assets/css/sigdei-ui.css?v=20261207">
+  <style>
+    .cfg-header-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      margin-bottom: 16px;
+    }
+    .cfg-sector-summary {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+    }
+    .cfg-sector-icon {
+      width: 44px;
+      height: 44px;
+      border-radius: 12px;
+      background: var(--sigdei-blue-soft);
+      color: var(--sigdei-blue);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+    .cfg-sector-icon svg {
+      width: 22px;
+      height: 22px;
+    }
+    .cfg-sector-title {
+      margin: 0;
+      font-size: 18px;
+      font-weight: 600;
+      color: var(--sigdei-blue);
+      line-height: 1.3;
+    }
+    .cfg-sector-count {
+      margin: 2px 0 0;
+      font-size: 13.5px;
+      color: var(--sigdei-muted);
+    }
+    .cfg-header-controls {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 12px;
+    }
+    .cfg-unsaved-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 6px 12px;
+      border-radius: 999px;
+      background: #FEF3C7;
+      color: #92400E;
+      font-size: 12.5px;
+      font-weight: 600;
+    }
+    .cfg-progress-track {
+      width: 100%;
+      height: 6px;
+      background: #E2E8F0;
+      border-radius: 999px;
+      overflow: hidden;
+      margin-bottom: 18px;
+    }
+    .cfg-progress-fill {
+      height: 100%;
+      background: var(--sigdei-blue);
+      border-radius: 999px;
+      width: 0%;
+      transition: width 0.25s ease;
+    }
+    .cfg-list {
+      list-style: none;
+      margin: 0;
+      padding: 0;
+      display: grid;
+      gap: 10px;
+    }
+    .cfg-item {
+      display: grid;
+      grid-template-columns: auto 1fr auto auto;
+      align-items: center;
+      gap: 14px;
+      padding: 14px 16px;
+      border: 1px solid var(--sigdei-border);
+      border-radius: 12px;
+      background: #FFFFFF;
+      transition: border-color 0.15s ease, background-color 0.15s ease, box-shadow 0.15s ease;
+    }
+    .cfg-item:hover {
+      border-color: #CBD5E1;
+      background: #FAFCFF;
+    }
+    .cfg-item.is-dragging {
+      opacity: 0.45;
+      border-style: dashed;
+    }
+    .cfg-item.is-drag-over {
+      border-color: var(--sigdei-blue);
+      box-shadow: 0 0 0 2px rgba(0, 53, 128, 0.18);
+    }
+    .cfg-item.is-disabled-ind {
+      background: #F8FAFC;
+    }
+    .cfg-item.is-disabled-ind .cfg-item-name {
+      color: var(--sigdei-muted);
+    }
+    .cfg-drag-handle {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 30px;
+      height: 30px;
+      border-radius: 8px;
+      color: #94A3B8;
+      cursor: grab;
+      user-select: none;
+    }
+    .cfg-drag-handle:active {
+      cursor: grabbing;
+    }
+    .cfg-item-info {
+      min-width: 0;
+    }
+    .cfg-item-name {
+      display: block;
+      font-size: 14.5px;
+      font-weight: 600;
+      color: var(--sigdei-text);
+      line-height: 1.35;
+    }
+    .cfg-item-sub {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+      margin-top: 3px;
+      font-size: 12.5px;
+      color: var(--sigdei-muted);
+    }
+    .cfg-type-tag {
+      display: inline-flex;
+      align-items: center;
+      padding: 2px 8px;
+      border-radius: 999px;
+      background: var(--sigdei-blue-soft);
+      color: var(--sigdei-blue);
+      font-size: 11.5px;
+      font-weight: 600;
+    }
+    /* Toggle switch acessível */
+    .cfg-switch {
+      position: relative;
+      display: inline-flex;
+      align-items: center;
+      width: 46px;
+      height: 26px;
+      padding: 3px;
+      border: 0;
+      border-radius: 999px;
+      background: var(--sigdei-gray-chart);
+      cursor: pointer;
+      transition: background-color 0.2s ease;
+      flex-shrink: 0;
+    }
+    .cfg-switch[aria-checked="true"] {
+      background: var(--sigdei-blue);
+    }
+    .cfg-switch-thumb {
+      width: 20px;
+      height: 20px;
+      border-radius: 50%;
+      background: #FFFFFF;
+      box-shadow: 0 1px 3px rgba(15, 23, 42, 0.25);
+      transform: translateX(0);
+      transition: transform 0.2s ease;
+    }
+    .cfg-switch[aria-checked="true"] .cfg-switch-thumb {
+      transform: translateX(20px);
+    }
+    .cfg-order-controls {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .cfg-order-btn {
+      width: 34px;
+      height: 34px;
+      border-radius: 8px;
+      border: 1px solid var(--sigdei-border);
+      background: #FFFFFF;
+      color: var(--sigdei-blue);
+      font-size: 14px;
+      font-weight: 700;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      transition: background-color 0.15s ease, border-color 0.15s ease;
+    }
+    .cfg-order-btn:hover:not(:disabled) {
+      background: var(--sigdei-blue-soft);
+      border-color: #BFDBFE;
+    }
+    .cfg-order-btn:disabled {
+      opacity: 0.35;
+      cursor: not-allowed;
+    }
+    .cfg-actions {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 12px;
+      margin-top: 18px;
+      padding-top: 16px;
+      border-top: 1px solid var(--sigdei-border);
+    }
+    .guide-header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: 16px;
+      margin-bottom: 18px;
+    }
+    .guide-controls {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 12px;
+    }
+    .guide-count-pill {
+      display: inline-flex;
+      align-items: center;
+      padding: 6px 12px;
+      border-radius: 999px;
+      background: var(--sigdei-blue-soft);
+      color: var(--sigdei-blue);
+      font-size: 13px;
+      font-weight: 600;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+    .guide-search-wrap {
+      position: relative;
+      min-width: 260px;
+      flex: 1 1 260px;
+    }
+    .guide-search-input {
+      height: 40px;
+      padding: 0 12px 0 36px;
+      border: 1px solid var(--sigdei-border);
+      border-radius: 10px;
+      background: #FFFFFF;
+      color: var(--sigdei-text);
+      font-family: var(--sigdei-font);
+      font-size: 14px;
+      width: 100%;
+      box-sizing: border-box;
+    }
+    .guide-search-input:focus {
+      outline: none;
+      border-color: var(--sigdei-blue);
+      box-shadow: 0 0 0 3px rgba(0, 53, 128, 0.12);
+    }
+    .guide-search-icon {
+      position: absolute;
+      left: 11px;
+      top: 50%;
+      transform: translateY(-50%);
+      color: var(--sigdei-muted);
+      pointer-events: none;
+      width: 16px;
+      height: 16px;
+    }
+    .guide-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 20px;
+      align-items: start;
+    }
+    .guide-card {
+      background: #FFFFFF;
+      border: 1px solid #E2E8F0;
+      border-radius: 12px;
+      padding: 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      transition: border-color 0.15s ease, box-shadow 0.15s ease;
+    }
+    .guide-card:hover {
+      border-color: #CBD5E1;
+      box-shadow: 0 4px 14px rgba(15, 23, 42, 0.05);
+    }
+    .guide-card.is-open {
+      border-color: #BFDBFE;
+      box-shadow: 0 4px 16px rgba(0, 53, 128, 0.07);
+    }
+    .guide-card-top {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 12px;
+    }
+    .guide-card-icon {
+      width: 40px;
+      height: 40px;
+      border-radius: 10px;
+      background: #EAF0F8;
+      color: #003580;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+    .guide-card-icon svg {
+      width: 20px;
+      height: 20px;
+    }
+    .guide-card-code {
+      font-size: 12px;
+      font-weight: 600;
+      color: #64748B;
+      background: #F8FAFC;
+      border: 1px solid #E2E8F0;
+      border-radius: 6px;
+      padding: 3px 8px;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+    .guide-card-title {
+      margin: 0;
+      font-size: 16px;
+      font-weight: 600;
+      color: #003580;
+      line-height: 1.35;
+    }
+    .guide-card-meta {
+      font-size: 12.5px;
+      font-weight: 500;
+      color: #64748B;
+    }
+    .guide-card-summary {
+      margin: 0;
+      font-size: 13.5px;
+      color: #1E293B;
+      line-height: 1.5;
+    }
+    .guide-toggle-btn {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      width: 100%;
+      padding: 10px 0 0;
+      margin-top: 4px;
+      border: 0;
+      border-top: 1px solid #E2E8F0;
+      background: transparent;
+      color: #003580;
+      font-family: var(--sigdei-font);
+      font-size: 13.5px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .guide-toggle-btn:hover {
+      color: #002863;
+    }
+    .guide-toggle-chevron {
+      width: 16px;
+      height: 16px;
+      transition: transform 0.2s ease;
+      flex-shrink: 0;
+    }
+    .guide-card.is-open .guide-toggle-chevron {
+      transform: rotate(180deg);
+    }
+    .guide-details {
+      display: grid;
+      gap: 12px;
+      padding-top: 12px;
+      border-top: 1px solid #E2E8F0;
+    }
+    .guide-detail-block {
+      display: grid;
+      gap: 4px;
+    }
+    .guide-detail-label {
+      font-size: 12px;
+      font-weight: 600;
+      color: #64748B;
+    }
+    .guide-detail-text {
+      margin: 0;
+      font-size: 13px;
+      color: #1E293B;
+      line-height: 1.5;
+    }
+    .guide-formula-box {
+      background: #F1F5F9;
+      border: 1px solid #E2E8F0;
+      border-radius: 8px;
+      padding: 10px 12px;
+      font-size: 13px;
+      font-weight: 600;
+      color: #003580;
+      line-height: 1.45;
+    }
+    .guide-example-box {
+      background: #F8FAFC;
+      border: 1px dashed #CBD5E1;
+      border-radius: 8px;
+      padding: 10px 12px;
+      font-size: 12.5px;
+      color: #1E293B;
+      line-height: 1.5;
+    }
+    .guide-example-tag {
+      display: inline-block;
+      font-size: 11px;
+      font-weight: 600;
+      color: #64748B;
+      margin-bottom: 3px;
+    }
+    @media (max-width: 1120px) {
+      .guide-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+    }
+    @media (max-width: 680px) {
+      .guide-grid {
+        grid-template-columns: 1fr;
+      }
+      .guide-search-wrap {
+        width: 100%;
+      }
+      .cfg-item {
+        grid-template-columns: auto 1fr;
+        gap: 10px;
+      }
+      .cfg-order-controls {
+        justify-self: end;
+      }
+    }
+  </style>
+</head>
+<body class="sigdei-page">
+  <main class="sigdei-shell">
+    <header class="sigdei-panel">
+      <h1 class="sigdei-page-title">Configuração de Indicadores</h1>
+      <p class="sigdei-page-subtitle">Personalize os indicadores exibidos no painel do setor.</p>
+    </header>
+
+    <section id="config-panel" class="sigdei-panel" hidden>
+      <div class="cfg-header-row">
+        <div class="cfg-sector-summary">
+          <span id="cfg-sector-icon" class="cfg-sector-icon" aria-hidden="true"></span>
+          <div>
+            <h2 id="cfg-sector-name" class="cfg-sector-title">Setor</h2>
+            <p id="cfg-sector-count" class="cfg-sector-count">Carregando indicadores...</p>
+          </div>
+        </div>
+        <div class="cfg-header-controls">
+          <span id="cfg-unsaved-badge" class="cfg-unsaved-pill" hidden>Alterações não salvas</span>
+          <div id="cfg-sector-wrap" class="sigdei-field" style="min-width:200px;" hidden>
+            <label for="cfg-sector-select" class="sigdei-label">Selecionar setor</label>
+            <select id="cfg-sector-select" class="sigdei-select"></select>
+          </div>
+        </div>
+      </div>
+
+      <div class="cfg-progress-track" role="progressbar" aria-label="Proporção de indicadores habilitados" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" id="cfg-progress-bar">
+        <div id="cfg-progress-fill" class="cfg-progress-fill"></div>
+      </div>
+
+      <ul id="cfg-list" class="cfg-list" aria-label="Lista de indicadores configuráveis"></ul>
+
+      <div class="cfg-actions">
+        <button id="btn-save-cfg" type="button" class="sigdei-btn sigdei-btn-primary">Salvar configurações</button>
+        <button id="btn-restore-cfg" type="button" class="sigdei-btn sigdei-btn-outline">Restaurar configuração padrão</button>
+      </div>
+      <div id="cfg-feedback" class="sigdei-alert" style="margin-top:14px;" hidden role="alert"></div>
+    </section>
+
+    <section aria-labelledby="cat-title">
+      <div class="guide-header">
+        <div>
+          <h2 id="cat-title" class="sigdei-section-title" style="color:var(--sigdei-blue);">Guia de Indicadores</h2>
+          <p class="sigdei-section-subtitle">Conheça a finalidade, a metodologia de cálculo e a interpretação de cada indicador do setor.</p>
+        </div>
+        <div class="guide-controls">
+          <span id="guide-count-badge" class="guide-count-pill">0 indicadores</span>
+          <div class="guide-search-wrap">
+            <svg class="guide-search-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <circle cx="11" cy="11" r="8"/>
+              <line x1="21" y1="21" x2="16.65" y2="16.65"/>
+            </svg>
+            <input id="guide-search-input" type="search" class="guide-search-input" placeholder="Buscar por nome ou código..." aria-label="Buscar indicador por nome ou código">
+          </div>
+        </div>
+      </div>
+      <div class="guide-grid" id="indicadores-container">
+        <p style="color:var(--sigdei-muted);">Carregando guia de indicadores...</p>
+      </div>
+    </section>
+  </main>
+
+  <script src="assets/js/api-client.js?v=20261207"></script>
+  <script src="assets/js/core/formatters.js?v=20261207"></script>
+  <script src="assets/js/core/indicator-guide.js?v=20261207g"></script>
+  <script src="assets/js/pages/indicadores.js?v=20261207g"></script>
+</body>
+</html>

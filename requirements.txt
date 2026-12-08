@@ -1,0 +1,2 @@
+# Redireciona para o arquivo oficial de dependências do backend SIGDEI
+-r sistema/backend/requirements.txt

@@ -1,0 +1,243 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Painel de Controle | SIGDEI</title>
+  <link rel="stylesheet" href="assets/css/style.css?v=20261207">
+  <link rel="stylesheet" href="assets/css/sigdei-ui.css?v=20261207">
+  <style>
+    .dash-header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+    }
+    .dash-header-actions {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 10px;
+    }
+    .dash-filter-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 16px;
+    }
+    .dash-filter-head .sigdei-section-title svg {
+      width: 18px;
+      height: 18px;
+      color: var(--sigdei-blue);
+    }
+    .dash-filters-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+      gap: 14px;
+      align-items: end;
+    }
+    .dash-filter-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      align-items: center;
+    }
+    .dash-status-bar {
+      margin: 14px 0 0;
+      padding-top: 12px;
+      border-top: 1px solid var(--sigdei-border);
+      font-size: 12.5px;
+      color: var(--sigdei-muted);
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .dash-charts-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(340px, 1fr));
+      gap: 18px;
+      margin-bottom: 20px;
+    }
+    .dash-chart-card {
+      background: var(--sigdei-surface);
+      border: 1px solid var(--sigdei-border);
+      border-radius: var(--sigdei-radius);
+      padding: 20px;
+      box-shadow: var(--sigdei-shadow);
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    .dash-chart-card-head {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 10px;
+    }
+    .dash-chart-card h4 {
+      margin: 0;
+      font-size: 15px;
+      font-weight: 600;
+      color: var(--sigdei-text);
+      line-height: 1.35;
+    }
+    .dash-chart-canvas-wrap {
+      position: relative;
+      height: 240px;
+      margin-top: auto;
+    }
+    .dash-chart-note {
+      font-size: 13px;
+      color: var(--sigdei-muted);
+      margin: 0;
+      padding: 12px;
+      background: #F8FAFC;
+      border-radius: 8px;
+      text-align: center;
+    }
+    .dash-evo-head {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 16px;
+    }
+    .dash-evo-select {
+      max-width: 360px;
+    }
+    @media (max-width: 640px) {
+      .dash-header-actions {
+        width: 100%;
+      }
+      .dash-header-actions .sigdei-btn {
+        flex: 1 1 auto;
+      }
+      .dash-charts-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+  </style>
+</head>
+<body class="sigdei-page">
+  <main class="sigdei-shell">
+    <header class="sigdei-panel dash-header">
+      <div>
+        <h1 id="welcome-msg" class="sigdei-page-title">Olá!</h1>
+        <p id="welcome-subtitle" class="sigdei-page-subtitle">Acompanhe os resultados do Departamento de Desenvolvimento Econômico.</p>
+      </div>
+      <div class="dash-header-actions">
+        <button id="btn-export-pdf" type="button" class="sigdei-btn sigdei-btn-outline">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+            <polyline points="7 10 12 15 17 10"/>
+            <line x1="12" y1="15" x2="12" y2="3"/>
+          </svg>
+          <span>Exportar PDF</span>
+        </button>
+        <a id="btn-new-attendance" href="atendimentos.html" class="sigdei-btn sigdei-btn-primary">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <line x1="12" y1="5" x2="12" y2="19"/>
+            <line x1="5" y1="12" x2="19" y2="12"/>
+          </svg>
+          <span>Novo atendimento</span>
+        </a>
+      </div>
+    </header>
+
+    <section id="procon-operational-box" class="sigdei-panel" hidden>
+      <h2 class="sigdei-section-title" style="color:var(--sigdei-blue); margin-bottom:8px;">Operação PROCON</h2>
+      <p style="margin:0; color:var(--sigdei-muted);">O PROCON não possui indicadores setoriais próprios. Utilize o menu <strong>Atendimentos</strong> para registrar e consultar reclamações autorizadas.</p>
+    </section>
+
+    <div id="sector-dashboard-content" hidden>
+      <section class="sigdei-panel" aria-label="Filtros do painel">
+        <div class="dash-filter-head">
+          <h2 class="sigdei-section-title">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3"/>
+            </svg>
+            <span>Filtros do painel</span>
+          </h2>
+        </div>
+
+        <form id="form-filtro" class="dash-filters-grid">
+          <div id="sector-filter-wrap" class="sigdei-field" hidden>
+            <label for="filter_setor" class="sigdei-label">Setor</label>
+            <select id="filter_setor" class="sigdei-select"></select>
+          </div>
+          <div class="sigdei-field">
+            <label for="quick-period-select" class="sigdei-label">Período</label>
+            <select id="quick-period-select" class="sigdei-select">
+              <option value="mes_atual">Mês atual</option>
+              <option value="mes_anterior">Mês anterior</option>
+              <option value="ano_atual">Ano atual</option>
+              <option value="personalizado">Personalizado</option>
+            </select>
+          </div>
+          <div class="sigdei-field">
+            <label for="filter_data_inicio" class="sigdei-label">Data inicial</label>
+            <input id="filter_data_inicio" type="date" class="sigdei-input" required>
+          </div>
+          <div class="sigdei-field">
+            <label for="filter_data_final" class="sigdei-label">Data final</label>
+            <input id="filter_data_final" type="date" class="sigdei-input" required>
+          </div>
+          <div class="dash-filter-actions">
+            <button type="submit" class="sigdei-btn sigdei-btn-primary">Aplicar filtros</button>
+            <button id="btn-clear-filters" type="button" class="sigdei-btn sigdei-btn-ghost">Limpar filtros</button>
+          </div>
+        </form>
+
+        <div class="dash-status-bar">
+          <span id="dashboard-status" role="status">Carregando indicadores...</span>
+        </div>
+      </section>
+
+      <section id="kpi-cards-grid" class="sigdei-kpi-grid" aria-label="Cards de indicadores"></section>
+      <section id="charts-grid" class="dash-charts-grid" aria-label="Gráficos dos indicadores"></section>
+
+      <section class="sigdei-panel" aria-label="Evolução temporal">
+        <div class="dash-evo-head">
+          <h2 class="sigdei-section-title">Evolução temporal no período</h2>
+          <select id="evolution-indicator-select" class="sigdei-select dash-evo-select" aria-label="Indicador para evolução"></select>
+        </div>
+        <div class="dash-chart-canvas-wrap"><canvas id="evolution-chart-canvas"></canvas></div>
+      </section>
+
+      <section class="sigdei-panel" aria-label="Detalhamento em tabela">
+        <div style="margin-bottom:14px;">
+          <h2 class="sigdei-section-title">Detalhamento tabular dos indicadores</h2>
+        </div>
+        <div class="sigdei-table-wrap">
+          <table class="sigdei-table">
+            <thead>
+              <tr>
+                <th>Código</th>
+                <th>Indicador</th>
+                <th>Resultado</th>
+                <th>Base de cálculo</th>
+                <th>Situação</th>
+              </tr>
+            </thead>
+            <tbody id="indicators-table-body"></tbody>
+          </table>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <script src="assets/vendor/chart.umd.min.js"></script>
+  <script src="assets/js/api-client.js?v=20261207"></script>
+  <script src="assets/js/core/formatters.js?v=20261207"></script>
+  <script src="assets/js/core/events.js?v=20261207"></script>
+  <script src="assets/js/charts/chart-adapter.js?v=20261207"></script>
+  <script src="assets/js/charts/chart-strategies.js?v=20261207"></script>
+  <script src="assets/js/pages/dashboard.js?v=20261207"></script>
+</body>
+</html>

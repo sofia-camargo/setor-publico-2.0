@@ -1,0 +1,101 @@
+<!doctype html>
+<html lang="pt-BR">
+
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Desenvolvimento Econômico Integrado | SIGDEI</title>
+  <link rel="stylesheet" href="assets/css/style.css?v=20261207">
+  <link rel="stylesheet" href="assets/css/sigdei-ui.css?v=20261207">
+  <link rel="stylesheet" href="assets/css/indicadores-cruzados.css?v=20261207f">
+  <script src="assets/vendor/chart.umd.min.js" defer></script>
+  <script src="assets/js/api-client.js?v=20261207" defer></script>
+  <script src="assets/js/core/formatters.js?v=20261207" defer></script>
+  <script src="assets/js/charts/chart-adapter.js?v=20261207" defer></script>
+  <script src="assets/js/charts/chart-strategies.js?v=20261207" defer></script>
+  <script src="assets/js/indicadores-cruzados.js?v=20261207f" defer></script>
+</head>
+
+<body class="sigdei-page cross-page">
+  <main class="sigdei-shell cross-shell">
+    <header class="cross-hero">
+      <div>
+        <h1>Desenvolvimento Econômico Integrado</h1>
+        <p>Acompanhe os resultados integrados e a jornada das empresas entre os setores do Departamento de Desenvolvimento Econômico.</p>
+      </div>
+      <button id="cross-export" class="sigdei-btn cross-export" type="button">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+          <polyline points="7 10 12 15 17 10"/>
+          <line x1="12" y1="15" x2="12" y2="3"/>
+        </svg>
+        <span>Exportar PDF</span>
+      </button>
+    </header>
+
+    <section class="sigdei-panel cross-filters-panel" aria-label="Filtros do painel">
+      <div class="cross-filters">
+        <div class="sigdei-field">
+          <label class="sigdei-label" for="cross-start">Data inicial</label>
+          <input id="cross-start" class="sigdei-input" type="date" required>
+        </div>
+        <div class="sigdei-field">
+          <label class="sigdei-label" for="cross-end">Data final</label>
+          <input id="cross-end" class="sigdei-input" type="date" required>
+        </div>
+        <button id="cross-apply" class="sigdei-btn sigdei-btn-primary" type="button">Aplicar período</button>
+        <span id="cross-status" class="cross-status-text" role="status">Carregando indicadores...</span>
+      </div>
+    </section>
+
+    <section id="cross-cards" class="sigdei-kpi-grid cross-kpi-grid" aria-label="Resumo dos indicadores"></section>
+
+    <section class="sigdei-panel cross-chart-panel" aria-labelledby="analysis-title">
+      <div class="cross-panel-heading">
+        <div>
+          <h2 id="analysis-title" class="sigdei-section-title">Análise dos resultados</h2>
+          <p class="sigdei-section-subtitle">Visualização comparativa dos indicadores integrados no período selecionado.</p>
+        </div>
+        <span id="cross-period-label" class="cross-period"></span>
+      </div>
+      <div id="cross-charts" class="cross-charts"></div>
+    </section>
+
+    <section class="sigdei-panel cross-detail-panel" aria-labelledby="details-title">
+      <div class="cross-panel-heading" style="margin-bottom:16px;">
+        <div>
+          <h2 id="details-title" class="sigdei-section-title">Detalhamento dos indicadores</h2>
+          <p class="sigdei-section-subtitle">Compreenda os dados utilizados na composição de cada resultado.</p>
+        </div>
+      </div>
+      <div id="cross-accordion" class="cross-accordion"></div>
+    </section>
+
+    <section class="sigdei-panel trails-table-panel" aria-labelledby="trails-title">
+      <div class="cross-panel-heading" style="margin-bottom:14px;">
+        <div>
+          <h2 id="trails-title" class="sigdei-section-title">Trilhas Autorizadas de Empresas Multissetoriais</h2>
+        </div>
+      </div>
+      <div class="cross-table-wrap trails-table-wrap">
+        <table class="trails-table">
+          <thead>
+            <tr>
+              <th>Empresa</th>
+              <th>Jornada entre setores</th>
+              <th>Linha do tempo dos atendimentos</th>
+            </tr>
+          </thead>
+          <tbody id="cross-trails-body"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <div id="cross-denied" class="sigdei-panel cross-denied" hidden>
+      <h2>Acesso restrito</h2>
+      <p>Esta área é exclusiva para perfis com permissão gerencial.</p>
+    </div>
+  </main>
+</body>
+
+</html>
